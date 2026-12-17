@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="{{ {'pt': 'pt-BR', 'en': 'en-US', 'es': 'es-ES'}[idioma_atual()] }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Sistema de Cálculos para Caldeiras{% endblock %}</title>
+
+<!--
+  Aplica o tema (claro/escuro) ANTES de qualquer CSS ou conteúdo ser
+  desenhado na tela. Precisa ser um <script> inline, sem "defer"/"async",
+  e vir antes dos <link> de estilo — assim o navegador já sabe o tema
+  correto no primeiro paint, sem o "flash" de trocar de claro para
+  escuro depois que a página carrega.
+-->
+<script>
+  (function () {
+    try {
+      var tema = localStorage.getItem("tcc-caldeiras-theme");
+      if (!tema) {
+        tema = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      if (tema === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    } catch (e) { /* localStorage indisponível (modo privado etc.) — segue com o tema padrão */ }
+  })();
+</script>
+
+<script>
+  window.I18N = {
+    temaEscuro: {{ t('topbar.tema_escuro') | tojson }},
+    temaClaro: {{ t('topbar.tema_claro') | tojson }},
+    unidadesSi: {{ t('topbar.unidades_si') | tojson }},
+    unidadesImperial: {{ t('topbar.unidades_imperial') | tojson }}
+  };
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+  <aside class="sidebar" id="app-sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo-badge">
+        <img src="{{ url_for('static', filename='img/utfpr-logo.png') }}" alt="UTFPR">
+      </div>
+      <div class="brand-text">
+        <strong>UTFPR <span class="text-accent">TermoCalc</span></strong>
+        <span>{{ t('app.subtitulo') }}</span>
+      </div>
+      <button class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="{{ t('nav.sair') }}" aria-label="{{ t('nav.sair') }}">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-title"><span class="section-label">{{ t('nav.principal') }}</span></div>
+      <a class="nav-link" href="{{ url_for('dashboard.index') }}" title="{{ t('nav.dashboard') }}">
+        <i class="bi bi-grid-1x2"></i><span class="link-label">{{ t('nav.dashboard') }}</span>
+      </a>
+      <a class="nav-link" href="{{ url_for('modules.listar') }}" title="{{ t('nav.modulos') }}">
+        <i class="bi bi-diagram-2"></i><span class="link-label">{{ t('nav.modulos') }}</span>
+      </a>
+      <a class="nav-link" href="{{ url_for('modules.historico') }}" title="{{ t('nav.historico') }}">
+        <i class="bi bi-clock-history"></i><span class="link-label">{{ t('nav.historico') }}</span>
+      </a>
+
+      <div class="nav-section-title"><span class="section-label">{{ t('nav.cadastros') }}</span></div>
+      <a class="nav-link" href="{{ url_for('projects.listar') }}" title="{{ t('nav.projetos') }}">
+        <i class="bi bi-kanban"></i><span class="link-label">{{ t('nav.projetos') }}</span>
+      </a>
+      <a class="nav-link" href="{{ url_for('diagramas.listar') }}" title="{{ t('nav.fluxogramas') }}">
+        <i class="bi bi-diagram-3"></i><span class="link-label">{{ t('nav.fluxogramas') }}</span>
+      </a>
+      <a class="nav-link" href="{{ url_for('materials.listar') }}" title="{{ t('nav.materiais') }}">
+        <i class="bi bi-boxes"></i><span class="link-label">{{ t('nav.materiais') }}</span>
+      </a>
+      <a class="nav-link" href="{{ url_for('fuels.listar') }}" title="{{ t('nav.combustiveis') }}">
+        <i class="bi bi-fuel-pump"></i><span class="link-label">{{ t('nav.combustiveis') }}</span>
+      </a>
+
+      <div class="nav-section-title"><span class="section-label">{{ t('nav.categorias') }}</span></div>
+      {% for categoria in ['01. Combustão','02. Termodinâmica','03. Caldeiras','04. Equipamentos','05. Mecânica'] %}
+      <a class="nav-link nav-link-sub" href="{{ url_for('modules.listar', categoria=categoria) }}" title="{{ categoria | categoria_traduzida }}">
+        <i class="bi bi-record-fill {{ categoria | categoria_cor }}" style="font-size:.6rem;"></i><span class="link-label">{{ categoria | categoria_traduzida }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="footer-user" title="{{ current_user.nome }}">
+        <span class="footer-avatar">{{ current_user.nome[0]|upper }}</span>
+        <span class="link-label">{{ current_user.nome }}</span>
+      </div>
+      <a href="{{ url_for('auth.logout') }}" class="footer-logout" title="{{ t('nav.sair') }}">
+        <i class="bi bi-box-arrow-right"></i><span class="link-label">{{ t('nav.sair') }}</span>
+      </a>
+    </div>
+  </aside>
+
+
+  <div class="main-content">
+    <div class="topbar">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-light d-md-none" id="sidebar-toggle-btn"><i class="bi bi-list"></i></button>
+        <h5 class="mb-0 display-font">{% block page_title %}{% endblock %}</h5>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button class="theme-toggle" id="units-toggle-btn" title="{{ t('topbar.unidades_si') }} / {{ t('topbar.unidades_imperial') }}">
+          <i class="bi bi-rulers"></i>
+          <span id="units-label">{{ t('topbar.unidades_si') }}</span>
+        </button>
+        <button class="theme-toggle" id="theme-toggle-btn">
+          <i class="bi bi-moon-stars" id="theme-icon"></i>
+          <span id="theme-label">{{ t('topbar.tema_escuro') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="page-body">
+      {% include "_flash.html" %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% else %}
+  {% include "_flash.html" %}
+  {% block content_public %}{% endblock %}
+{% endif %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+{% block chartjs %}{% endblock %}
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+<script src="{{ url_for('static', filename='js/units.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+<script src="{{ url_for('static', filename='js/fluxograma.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

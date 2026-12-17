@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ t('auth.criar_conta') }} — TermoCalc{% endblock %}
+{% block content_public %}
+<div class="auth-wrapper">
+  <div class="auth-tagline">
+    {{ t('auth.tagline_l1') }}<br>{{ t('auth.tagline_l2') }}
+    <span class="auth-tagline-bar"></span>
+  </div>
+
+  <div class="auth-card-light">
+    <div class="auth-brand">UTFPR <span>TermoCalc</span></div>
+    <h4 class="display-font">{{ t('auth.crie_sua_conta_discord') }}</h4>
+    <p class="auth-subtitle">{{ t('auth.criar_conta_subtitulo') }}</p>
+
+    <form method="POST" action="{{ url_for('auth.registro') }}">
+      <div class="auth-input-group">
+        <i class="bi bi-person auth-input-icon"></i>
+        <input type="text" name="nome" required value="{{ nome or '' }}" autofocus placeholder="{{ t('auth.nome_completo') }}">
+      </div>
+      <div class="auth-input-group">
+        <i class="bi bi-envelope auth-input-icon"></i>
+        <input type="email" name="email" required value="{{ email or '' }}" placeholder="{{ t('auth.email') }}">
+      </div>
+      <div class="auth-input-group">
+        <i class="bi bi-lock auth-input-icon"></i>
+        <input type="password" name="senha" id="reg-senha" class="auth-input-pass" required minlength="6" placeholder="{{ t('auth.senha') }}">
+        <button type="button" class="auth-toggle-pass" data-target="reg-senha" aria-label="{{ t('auth.senha') }}">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+      <div class="auth-input-group">
+        <i class="bi bi-lock-fill auth-input-icon"></i>
+        <input type="password" name="confirmar_senha" id="reg-senha2" class="auth-input-pass" required minlength="6" placeholder="{{ t('auth.confirmar_senha') }}">
+        <button type="button" class="auth-toggle-pass" data-target="reg-senha2" aria-label="{{ t('auth.confirmar_senha') }}">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+
+      <button type="submit" class="btn btn-utfpr">{{ t('auth.criar_conta') }}</button>
+    </form>
+
+    <p class="auth-footer-light">
+      {{ t('auth.ja_tem_conta_footer') }} <a href="{{ url_for('auth.login') }}" class="auth-link-utfpr">{{ t('auth.entrar') }}</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

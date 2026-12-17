@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ (categoria_filtro | categoria_traduzida) if categoria_filtro else t('modules.titulo') }} — TermoCalc{% endblock %}
+{% block page_title %}{{ (categoria_filtro | categoria_traduzida) if categoria_filtro else t('modules.titulo') }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <p class="text-muted mb-0">
+    {% if categoria_filtro %}
+      {{ t('modules.modulos_da_categoria') }} <strong>{{ categoria_filtro | categoria_traduzida }}</strong>.
+    {% else %}
+      {{ t('modules.selecione_um_modulo') }}
+    {% endif %}
+  </p>
+  {% if categoria_filtro %}
+    <a href="{{ url_for('modules.listar') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> {{ t('modules.ver_todas_categorias') }}
+    </a>
+  {% endif %}
+</div>
+
+{% if not categoria_filtro %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% for c in todas_categorias %}
+    <a href="{{ url_for('modules.listar', categoria=c) }}" class="type-chip chip-outro text-decoration-none">{{ c | categoria_traduzida }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% for categoria, modulos in categorias.items() %}
+<div class="mb-4">
+  {% if not categoria_filtro %}
+  <h6 class="text-uppercase small text-muted mb-3" style="letter-spacing:.06em;">{{ categoria | categoria_traduzida }}</h6>
+  {% endif %}
+  <div class="row g-3">
+    {% for m in modulos %}
+    <div class="col-md-6 col-xl-4">
+      <a href="{{ url_for('modules.detalhe', modulo_id=m.id) }}" class="text-decoration-none text-reset">
+        <div class="module-card">
+          <div class="module-icon {{ m.category | categoria_cor }}"><i class="bi {{ m.icon }}"></i></div>
+          <h3>{{ m | nome_modulo }}</h3>
+          <p>{{ m | desc_modulo }}</p>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}

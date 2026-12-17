@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ t('history.titulo') }} — TermoCalc{% endblock %}
+{% block page_title %}{{ t('history.titulo') }}{% endblock %}
+{% block content %}
+
+<div class="table-card-wrap">
+  {% if calculos %}
+  <div class="table-responsive">
+    <table class="table card-table align-middle">
+      <thead>
+        <tr>
+          <th>{{ t('history.modulo') }}</th>
+          <th>{{ t('common.data_hora') }}</th>
+          <th>{{ t('history.projeto') }}</th>
+          <th class="text-end">{{ t('common.acoes') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in calculos %}
+        <tr>
+          <td class="cell-title">
+            <a href="{{ url_for('modules.detalhe', modulo_id=c.modulo_id) }}">{{ modulo_nome_traduzido(c.modulo_id, c.modulo_nome) }}</a>
+          </td>
+          <td class="cell-mono">{{ c.criado_em.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td>
+            {% if c.projeto %}
+              <span class="type-chip chip-outro">{{ c.projeto.nome }}</span>
+            {% else %}
+              <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <div class="dropdown d-inline-block">
+              <button class="btn-row-action action-neutral dropdown-toggle" type="button"
+                      data-bs-toggle="dropdown" aria-expanded="false" title="{{ t('common.exportar_pdf') }}">
+                <i class="bi bi-file-earmark-pdf"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><h6 class="dropdown-header">{{ t('pdf.escolher_idioma') }}</h6></li>
+                {% for codigo, nome in idiomas_disponiveis.items() %}
+                <li><a class="dropdown-item" href="{{ url_for('modules.exportar_pdf', calc_id=c.id, idioma=codigo) }}">{{ nome }}</a></li>
+                {% endfor %}
+              </ul>
+            </div>
+            <form method="POST" action="{{ url_for('modules.excluir_calculo', calc_id=c.id) }}" class="d-inline" data-confirm="{{ t('history.confirmar_exclusao') }}">
+              <button type="submit" class="btn-row-action" title="{{ t('common.excluir') }}"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="table-empty-state">
+    <i class="bi bi-clock-history"></i>
+    <p class="mt-3 mb-0">{{ t('history.nenhum') }}</p>
+    <a href="{{ url_for('modules.listar') }}" class="btn btn-thermal btn-sm mt-3">{{ t('history.explorar_modulos') }}</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

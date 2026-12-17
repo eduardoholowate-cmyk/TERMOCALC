@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.materiais') }} — TermoCalc{% endblock %}
+{% block page_title %}{{ t('materials.titulo') }}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <p class="text-muted mb-0 small">{{ t('materials.descricao') }}</p>
+  <a href="{{ url_for('materials.novo') }}" class="btn btn-thermal btn-sm"><i class="bi bi-plus-lg"></i> {{ t('materials.novo') }}</a>
+</div>
+
+<div class="table-card-wrap">
+  {% if materiais %}
+  <div class="table-responsive">
+    <table class="table card-table align-middle">
+      <thead>
+        <tr>
+          <th>{{ t('common.nome') }}</th><th>{{ t('materials.norma') }}</th><th>{{ t('common.tipo') }}</th>
+          <th>S [MPa]</th><th>k [W/m.K]</th><th>T máx [°C]</th>
+          <th class="text-end">{{ t('common.acoes') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in materiais %}
+        <tr>
+          <td class="cell-title">{{ m.nome }}</td>
+          <td class="cell-mono">{{ m.norma or '—' }}</td>
+          <td>
+            {% if 'Carbono' in (m.tipo or '') %}
+              <span class="type-chip chip-carbono">{{ m.tipo }}</span>
+            {% elif 'Inox' in (m.tipo or '') %}
+              <span class="type-chip chip-inox">{{ m.tipo }}</span>
+            {% elif 'Isolante' in (m.tipo or '') %}
+              <span class="type-chip chip-isolante">{{ m.tipo }}</span>
+            {% elif m.tipo %}
+              <span class="type-chip chip-outro">{{ m.tipo }}</span>
+            {% else %}
+              <span class="text-muted small">—</span>
+            {% endif %}
+          </td>
+          <td class="cell-mono"><strong>{{ m.tensao_admissivel_mpa if m.tensao_admissivel_mpa is not none else '—' }}</strong></td>
+          <td class="cell-mono"><strong>{{ m.condutividade_termica if m.condutividade_termica is not none else '—' }}</strong></td>
+          <td class="cell-mono"><strong>{{ m.temperatura_max_c if m.temperatura_max_c is not none else '—' }}</strong></td>
+          <td class="text-end">
+            <form method="POST" action="{{ url_for('materials.excluir', material_id=m.id) }}" class="d-inline" data-confirm="{{ t('materials.confirmar_exclusao') }}">
+              <button type="submit" class="btn-row-action" title="{{ t('common.excluir') }}"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="table-empty-state">
+    <i class="bi bi-boxes"></i>
+    <p class="mt-3 mb-0">{{ t('materials.nenhum') }}</p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

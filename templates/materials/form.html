@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ t('materials.novo') }} — TermoCalc{% endblock %}
+{% block page_title %}{{ t('materials.novo') }}{% endblock %}
+{% block content %}
+
+<div class="panel-card p-4" style="max-width:720px;">
+  <form method="POST">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">{{ t('materials.nome_material') }}</label>
+        <input type="text" name="nome" class="form-control" required value="{{ material.nome if material else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">{{ t('materials.norma_especificacao') }}</label>
+        <input type="text" name="norma" class="form-control" placeholder="Ex.: ASME SA-516 Gr.70">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">{{ t('common.tipo') }}</label>
+        <input type="text" name="tipo" class="form-control" placeholder="Ex.: Aço Carbono">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">{{ t('materials.tensao_admissivel') }} <span class="form-text-unit">[MPa]</span></label>
+        <input type="number" step="any" name="tensao_admissivel_mpa" class="form-control">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">{{ t('materials.condutividade') }} <span class="form-text-unit">[W/m.K]</span></label>
+        <input type="number" step="any" name="condutividade_termica" class="form-control">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">{{ t('materials.calor_especifico') }} <span class="form-text-unit">[J/kg.K]</span></label>
+        <input type="number" step="any" name="calor_especifico" class="form-control">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">{{ t('materials.densidade') }} <span class="form-text-unit">[kg/m³]</span></label>
+        <input type="number" step="any" name="densidade" class="form-control">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">{{ t('materials.temperatura_maxima') }} <span class="form-text-unit">[°C]</span></label>
+        <input type="number" step="any" name="temperatura_max_c" class="form-control">
+      </div>
+      <div class="col-12">
+        <label class="form-label">{{ t('common.observacoes') }}</label>
+        <textarea name="observacoes" class="form-control" rows="3"></textarea>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-thermal">{{ t('materials.salvar') }}</button>
+      <a href="{{ url_for('materials.listar') }}" class="btn btn-outline-secondary">{{ t('common.cancelar') }}</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

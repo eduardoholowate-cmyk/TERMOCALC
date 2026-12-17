@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ t('projects.novo') }} — TermoCalc{% endblock %}
+{% block page_title %}{{ t('projects.novo') }}{% endblock %}
+{% block content %}
+
+<div class="panel-card p-4" style="max-width:640px;">
+  <form method="POST">
+    <div class="mb-3">
+      <label class="form-label">{{ t('projects.nome_projeto') }}</label>
+      <input type="text" name="nome" class="form-control" required placeholder="Ex.: Caldeira Aquatubular — Unidade 2">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">{{ t('projects.cliente') }}</label>
+      <input type="text" name="cliente" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">{{ t('common.status') }}</label>
+      <select name="status" class="form-select">
+        <option value="Em andamento">{{ t('projects.em_andamento') }}</option>
+        <option value="Concluído">{{ t('projects.concluido') }}</option>
+        <option value="Arquivado">{{ t('projects.arquivado') }}</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">{{ t('projects.descricao') }}</label>
+      <textarea name="descricao" class="form-control" rows="4"></textarea>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-thermal">{{ t('projects.criar') }}</button>
+      <a href="{{ url_for('projects.listar') }}" class="btn btn-outline-secondary">{{ t('common.cancelar') }}</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

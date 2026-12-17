@@ -1,0 +1,452 @@
+{% extends "base.html" %}
+{% block title %}{{ diagrama.nome }} — TermoCalc{% endblock %}
+{% block page_title %}{{ diagrama.nome }}{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-2">
+  <div class="d-flex align-items-center gap-2">
+    <a href="{{ url_for('diagramas.listar') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> {{ t('diagrama.voltar_lista') }}
+    </a>
+    {% if diagrama.projeto %}
+    <a href="{{ url_for('projects.detalhe', project_id=diagrama.projeto.id) }}" class="btn btn-sm btn-outline-secondary" title="{{ t('diagrama.projeto') }}">
+      <i class="bi bi-folder2-open"></i> {{ diagrama.projeto.nome }}
+    </a>
+    {% endif %}
+    <button id="fluxo-modo-conectar" class="btn btn-sm fluxo-btn-conectar">
+      <i class="bi bi-share"></i> {{ t('diagrama.modo_conectar') }}
+    </button>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <span id="fluxo-status" class="text-muted" style="font-size:.8rem;"></span>
+    <a href="{{ url_for('diagramas.revisoes', diagrama_id=diagrama.id) }}" class="btn btn-sm btn-outline-secondary" title="{{ t('revisao.titulo') }}">
+      <i class="bi bi-clock-history"></i> {{ t('revisao.titulo') }}
+    </a>
+    <button type="button" id="fluxo-resolver-ciclo" class="btn btn-sm btn-thermal" title="{{ t('ciclo.titulo') }}">
+      <i class="bi bi-arrow-repeat"></i> {{ t('ciclo.botao') }}
+    </button>
+    <a href="{{ url_for('diagramas.verificar', diagrama_id=diagrama.id) }}" class="btn btn-sm btn-outline-secondary" title="{{ t('verificacao.titulo') }}">
+      <i class="bi bi-shield-check"></i> {{ t('verificacao.titulo') }}
+    </a>
+    <a href="{{ url_for('diagramas.lista_elementos', diagrama_id=diagrama.id) }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-list-columns"></i> {{ t('diagrama.lista_de_elementos') }}
+    </a>
+    <button id="fluxo-dados-desenho" type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#fluxo-modal-dados-desenho">
+      <i class="bi bi-card-heading"></i> {{ t('diagrama.dados_do_desenho') }}
+    </button>
+    <button id="fluxo-exportar-pdf" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-file-earmark-pdf"></i> <span id="fluxo-exportar-pdf-label">{{ t('diagrama.exportar_pdf') }}</span>
+    </button>
+    <button id="fluxo-limpar" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-trash3"></i> {{ t('diagrama.limpar_tudo') }}
+    </button>
+    <button id="fluxo-salvar" class="btn btn-sm btn-primary-industrial">
+      <i class="bi bi-save"></i> {{ t('diagrama.salvar') }}
+    </button>
+  </div>
+</div>
+<p id="fluxo-dica-conectar" class="text-muted mb-3" style="font-size:.8rem;">{{ t('diagrama.dica_conectar') }}</p>
+
+<div class="fluxo-layout">
+
+  <div class="fluxo-propriedades-bar panel-card p-3">
+    <p id="fluxo-nada-selecionado" class="text-muted mb-0" style="font-size:.8rem;">
+      <i class="bi bi-cursor"></i> {{ t('diagrama.nada_selecionado') }}
+    </p>
+
+    <div id="fluxo-propriedades" style="display:none;">
+      <div class="fluxo-abas">
+        <button type="button" class="fluxo-aba-botao active" data-aba-grupo="prop" data-aba-alvo="dados">{{ t('diagrama.aba_propriedades') }}</button>
+        <button type="button" id="fluxo-aba-btn-calculo" class="fluxo-aba-botao" data-aba-grupo="prop" data-aba-alvo="calculo" style="display:none;">{{ t('diagrama.aba_calculo') }}</button>
+      </div>
+
+      <div id="fluxo-aba-prop-dados" class="fluxo-aba-conteudo" data-aba-grupo="prop" data-aba-nome="dados">
+        <div class="fluxo-campos-flow">
+          <div class="fluxo-campo" id="fluxo-prop-tag-wrap" style="display:none;">
+            <label class="form-label mb-1">{{ t('diagrama.tag') }}</label>
+            <input type="text" id="fluxo-prop-tag" class="form-control" placeholder="{{ t('diagrama.tag_placeholder') }}">
+          </div>
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.rotulo') }}</label>
+            <input type="text" id="fluxo-prop-rotulo" class="form-control">
+          </div>
+          <div class="fluxo-campo" id="fluxo-prop-tamanho-wrap" style="display:none;">
+            <label class="form-label mb-1">{{ t('diagrama.tamanho') }}</label>
+            <input type="text" id="fluxo-prop-tamanho" class="form-control" placeholder="{{ t('diagrama.tamanho_placeholder') }}">
+          </div>
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.rotacao') }}</label>
+            <div class="d-flex align-items-center gap-1">
+              <button type="button" id="fluxo-prop-girar-esquerda" class="btn btn-sm btn-outline-secondary" title="{{ t('diagrama.girar_esquerda') }}">
+                <i class="bi bi-arrow-counterclockwise"></i>
+              </button>
+              <input type="number" id="fluxo-prop-rotacao" class="form-control form-control-sm text-center" value="0" step="1">
+              <button type="button" id="fluxo-prop-girar-direita" class="btn btn-sm btn-outline-secondary" title="{{ t('diagrama.girar_direita') }}">
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
+            </div>
+          </div>
+          <div class="fluxo-campo" id="fluxo-prop-bandeira-wrap" style="display:none;">
+            <label class="form-label mb-1">{{ t('diagrama.pagina_destino') }}</label>
+            <select id="fluxo-prop-pagina-destino" class="form-select"></select>
+          </div>
+          <div class="fluxo-campo" id="fluxo-prop-ir-pagina-wrap" style="display:none; align-self:flex-end;">
+            <button type="button" id="fluxo-prop-ir-pagina" class="btn btn-sm btn-outline-primary w-100">
+              <i class="bi bi-box-arrow-up-right"></i> {{ t('diagrama.ir_para_pagina') }}
+            </button>
+          </div>
+          <div class="fluxo-campo fluxo-campo-processo">
+            <label class="form-label mb-1">{{ t('diagrama.fluido_servico') }}</label>
+            <input type="text" id="fluxo-prop-fluido" class="form-control" list="fluxo-fluidos-comuns" placeholder="{{ t('diagrama.fluido_servico_placeholder') }}">
+            <datalist id="fluxo-fluidos-comuns">
+              <option value="{{ t('diagrama.fluido_opcao.vapor_saturado') }}">
+              <option value="{{ t('diagrama.fluido_opcao.vapor_superaquecido') }}">
+              <option value="{{ t('diagrama.fluido_opcao.agua_alimentacao') }}">
+              <option value="{{ t('diagrama.fluido_opcao.agua_resfriamento') }}">
+              <option value="{{ t('diagrama.fluido_opcao.condensado') }}">
+              <option value="{{ t('diagrama.fluido_opcao.gas_combustivel') }}">
+              <option value="{{ t('diagrama.fluido_opcao.oleo_combustivel') }}">
+              <option value="{{ t('diagrama.fluido_opcao.ar_comprimido') }}">
+              <option value="{{ t('diagrama.fluido_opcao.gases_combustao') }}">
+              <option value="{{ t('diagrama.fluido_opcao.r134a') }}">
+              <option value="{{ t('diagrama.fluido_opcao.r410a') }}">
+              <option value="{{ t('diagrama.fluido_opcao.amonia') }}">
+              <option value="{{ t('diagrama.fluido_opcao.ar') }}">
+              <option value="R245fa">
+              <option value="R123">
+              <option value="{{ t('diagrama.fluido_opcao.isobutano') }}">
+              <option value="{{ t('diagrama.fluido_opcao.pentano') }}">
+            </datalist>
+          </div>
+          <div class="fluxo-campo fluxo-campo-processo">
+            <label class="form-label mb-1">{{ t('diagrama.pressao_projeto') }}</label>
+            <input type="text" id="fluxo-prop-pressao-projeto" class="form-control" placeholder="{{ t('diagrama.pressao_placeholder') }}">
+          </div>
+          <div class="fluxo-campo fluxo-campo-processo">
+            <label class="form-label mb-1">{{ t('diagrama.temperatura_projeto') }}</label>
+            <input type="text" id="fluxo-prop-temperatura-projeto" class="form-control" placeholder="{{ t('diagrama.temperatura_placeholder') }}">
+          </div>
+          <div class="fluxo-campo fluxo-campo-processo">
+            <label class="form-label mb-1">{{ t('diagrama.pressao_operacao') }}</label>
+            <input type="text" id="fluxo-prop-pressao-operacao" class="form-control" placeholder="{{ t('diagrama.pressao_placeholder') }}">
+          </div>
+          <div class="fluxo-campo fluxo-campo-processo">
+            <label class="form-label mb-1">{{ t('diagrama.temperatura_operacao') }}</label>
+            <input type="text" id="fluxo-prop-temperatura-operacao" class="form-control" placeholder="{{ t('diagrama.temperatura_placeholder') }}">
+          </div>
+          <div class="fluxo-campo" id="fluxo-prop-vazao-wrap" style="display:none;">
+            <label class="form-label mb-1">{{ t('diagrama.vazao') }}</label>
+            <input type="text" id="fluxo-prop-vazao" class="form-control" placeholder="{{ t('diagrama.vazao_placeholder') }}">
+          </div>
+          <div class="fluxo-campo" id="fluxo-prop-eficiencia-wrap" style="display:none;">
+            <label class="form-label mb-1">{{ t('diagrama.eficiencia') }}</label>
+            <input type="text" id="fluxo-prop-eficiencia" class="form-control" placeholder="{{ t('diagrama.eficiencia_placeholder') }}">
+          </div>
+          <div class="fluxo-campo" style="align-self:flex-end;">
+            <button id="fluxo-excluir-item" class="btn btn-sm btn-outline-danger w-100">
+              <i class="bi bi-trash3"></i> {{ t('diagrama.excluir_item') }}
+            </button>
+          </div>
+        </div>
+        <div id="fluxo-prop-resultados" class="fluxo-resultados-aba" style="display:none;"></div>
+      </div>
+
+      <div id="fluxo-aba-prop-calculo" class="fluxo-aba-conteudo" data-aba-grupo="prop" data-aba-nome="calculo" style="display:none;">
+        <a id="fluxo-prop-abrir-calculo" href="#" target="_blank" class="btn btn-sm btn-outline-primary mb-2">
+          <i class="bi bi-calculator"></i> {{ t('diagrama.abrir_calculo') }}
+        </a>
+        <div id="fluxo-prop-calc-campos" class="fluxo-campos-flow"></div>
+        <button id="fluxo-prop-calc-executar" class="btn btn-sm btn-thermal mb-2 mt-2">
+          <i class="bi bi-play-fill"></i> <span id="fluxo-prop-calc-executar-label">{{ t('diagrama.calcular') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="fluxo-propriedades-conexao" style="display:none;">
+      <p class="text-muted mb-2" style="font-size:.7rem;">{{ t('diagrama.conexao_e_tubulacao') }}</p>
+      <div class="fluxo-abas">
+        <button type="button" class="fluxo-aba-botao active" data-aba-grupo="conexao" data-aba-alvo="dados">{{ t('diagrama.aba_propriedades') }}</button>
+        <button type="button" class="fluxo-aba-botao" data-aba-grupo="conexao" data-aba-alvo="calculo">{{ t('diagrama.aba_calculo') }}</button>
+      </div>
+
+      <div id="fluxo-aba-conexao-dados" class="fluxo-aba-conteudo" data-aba-grupo="conexao" data-aba-nome="dados">
+        <div class="fluxo-campos-flow">
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.tag') }}</label>
+            <input type="text" id="fluxo-conexao-tag" class="form-control" placeholder="{{ t('diagrama.tag_placeholder') }}">
+          </div>
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.tipo_linha') }}</label>
+            <select id="fluxo-conexao-tipo-linha" class="form-select">
+              <option value="processo">{{ t('diagrama.tipo_linha_opcao.processo') }}</option>
+              <option value="vapor">{{ t('diagrama.tipo_linha_opcao.vapor') }}</option>
+              <option value="agua">{{ t('diagrama.tipo_linha_opcao.agua') }}</option>
+              <option value="condensado">{{ t('diagrama.tipo_linha_opcao.condensado') }}</option>
+              <option value="combustivel">{{ t('diagrama.tipo_linha_opcao.combustivel') }}</option>
+              <option value="dreno">{{ t('diagrama.tipo_linha_opcao.dreno') }}</option>
+            </select>
+          </div>
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.tamanho') }}</label>
+            <input type="text" id="fluxo-conexao-tamanho" class="form-control" placeholder="{{ t('diagrama.tamanho_placeholder') }}">
+          </div>
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.rotulo_conexao') }}</label>
+            <input type="text" id="fluxo-conexao-rotulo" class="form-control" placeholder="{{ t('diagrama.rotulo_conexao_placeholder') }}">
+          </div>
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.fluido_servico') }}</label>
+            <input type="text" id="fluxo-conexao-fluido" class="form-control" list="fluxo-fluidos-comuns" placeholder="{{ t('diagrama.fluido_servico_placeholder') }}">
+          </div>
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.pressao_projeto') }}</label>
+            <input type="text" id="fluxo-conexao-pressao-projeto" class="form-control" placeholder="{{ t('diagrama.pressao_placeholder') }}">
+          </div>
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.temperatura_projeto') }}</label>
+            <input type="text" id="fluxo-conexao-temperatura-projeto" class="form-control" placeholder="{{ t('diagrama.temperatura_placeholder') }}">
+          </div>
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.pressao_operacao') }}</label>
+            <input type="text" id="fluxo-conexao-pressao-operacao" class="form-control" placeholder="{{ t('diagrama.pressao_placeholder') }}">
+          </div>
+          <div class="fluxo-campo">
+            <label class="form-label mb-1">{{ t('diagrama.temperatura_operacao') }}</label>
+            <input type="text" id="fluxo-conexao-temperatura-operacao" class="form-control" placeholder="{{ t('diagrama.temperatura_placeholder') }}">
+          </div>
+          <div class="fluxo-campo" style="align-self:flex-end;">
+            <button type="button" id="fluxo-conexao-inverter-direcao" class="btn btn-sm btn-outline-secondary w-100">
+              <i class="bi bi-arrow-left-right"></i> {{ t('diagrama.inverter_direcao_fluxo') }}
+            </button>
+          </div>
+          <div class="fluxo-campo" style="align-self:flex-end;">
+            <button id="fluxo-excluir-conexao" class="btn btn-sm btn-outline-danger w-100">
+              <i class="bi bi-trash3"></i> {{ t('diagrama.excluir_conexao') }}
+            </button>
+          </div>
+        </div>
+        <div id="fluxo-conexao-resultados" class="fluxo-resultados-aba" style="display:none;"></div>
+      </div>
+
+      <div id="fluxo-aba-conexao-calculo" class="fluxo-aba-conteudo" data-aba-grupo="conexao" data-aba-nome="calculo" style="display:none;">
+        <a href="{{ url_for('modules.detalhe', modulo_id='tubulacoes') }}" target="_blank" class="btn btn-sm btn-outline-primary mb-2">
+          <i class="bi bi-calculator"></i> {{ t('diagrama.abrir_calculo') }}
+        </a>
+        <div id="fluxo-conexao-calc-campos" class="fluxo-campos-flow"></div>
+        <button id="fluxo-conexao-calc-executar" class="btn btn-sm btn-thermal mb-2 mt-2">
+          <i class="bi bi-play-fill"></i> <span id="fluxo-conexao-calc-executar-label">{{ t('diagrama.calcular') }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="fluxo-linha-principal">
+    <div class="fluxo-canvas-wrap panel-card">
+      <div class="fluxo-abas-paginas-bar">
+        <div id="fluxo-abas-paginas"></div>
+        <button type="button" id="fluxo-nova-pagina" class="fluxo-btn-nova-pagina" title="{{ t('diagrama.nova_pagina') }}">
+          <i class="bi bi-plus-lg"></i>
+        </button>
+      </div>
+      <div class="fluxo-canvas-scroll">
+        <svg id="fluxo-svg" viewBox="0 0 2000 1200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="fluxo-grade" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="var(--fluxo-grid)" stroke-width="1"/>
+            </pattern>
+            <marker id="fluxo-seta" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L8,3 L0,6 Z" fill="var(--fluxo-ink)"/>
+            </marker>
+          </defs>
+          <rect x="0" y="0" width="2000" height="1200" fill="var(--fluxo-bg)"/>
+          <rect x="0" y="0" width="2000" height="1200" fill="url(#fluxo-grade)"/>
+          <g id="fluxo-camada-conexoes"></g>
+          <g id="fluxo-camada-nos"></g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="fluxo-paleta panel-card p-3">
+      <h6 class="display-font mb-2" style="font-size:.85rem;">{{ t('diagrama.equipamentos_calculo') }}</h6>
+      <div class="fluxo-paleta-grid">
+        <button class="fluxo-item-paleta" data-tipo="fornalha" data-modulo="fornalha"><i class="bi bi-fire"></i><span>{{ t('diagrama.tipo.fornalha') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="caldeira_flamotubular" data-modulo="caldeiras_flamotubulares"><i class="bi bi-hurricane"></i><span>{{ t('diagrama.tipo.caldeira_flamotubular') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="caldeira_aquatubular" data-modulo="caldeiras_aquatubulares"><i class="bi bi-hurricane"></i><span>{{ t('diagrama.tipo.caldeira_aquatubular') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="economizador" data-modulo="economizadores"><i class="bi bi-arrow-left-right"></i><span>{{ t('diagrama.tipo.economizador') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="superaquecedor" data-modulo="superaquecedores"><i class="bi bi-thermometer-sun"></i><span>{{ t('diagrama.tipo.superaquecedor') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="aquecedor_ar" data-modulo="aquecedores_ar"><i class="bi bi-fan"></i><span>{{ t('diagrama.tipo.aquecedor_ar') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="trocador" data-modulo="trocadores_calor"><i class="bi bi-arrow-left-right"></i><span>{{ t('diagrama.tipo.trocador') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="vaso" data-modulo="vasos_pressao"><i class="bi bi-capsule"></i><span>{{ t('diagrama.tipo.vaso') }}</span></button>
+      </div>
+
+      <h6 class="display-font mb-2 mt-3" style="font-size:.85rem;">{{ t('diagrama.valvulas') }}</h6>
+      <div class="fluxo-paleta-grid">
+        <button class="fluxo-item-paleta" data-tipo="valvula_gaveta"><i class="bi bi-x-diamond"></i><span>{{ t('diagrama.tipo.valvula_gaveta') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="valvula_globo"><i class="bi bi-x-diamond-fill"></i><span>{{ t('diagrama.tipo.valvula_globo') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="valvula_esfera"><i class="bi bi-record-circle"></i><span>{{ t('diagrama.tipo.valvula_esfera') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="valvula_borboleta"><i class="bi bi-circle"></i><span>{{ t('diagrama.tipo.valvula_borboleta') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="valvula_retencao"><i class="bi bi-sign-turn-right"></i><span>{{ t('diagrama.tipo.valvula_retencao') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="valvula_seguranca"><i class="bi bi-exclamation-triangle"></i><span>{{ t('diagrama.tipo.valvula_seguranca') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="valvula_controle"><i class="bi bi-sliders"></i><span>{{ t('diagrama.tipo.valvula_controle') }}</span></button>
+      </div>
+
+      <h6 class="display-font mb-2 mt-3" style="font-size:.85rem;">{{ t('diagrama.outros_elementos') }}</h6>
+      <div class="fluxo-paleta-grid">
+        <button class="fluxo-item-paleta" data-tipo="bomba"><i class="bi bi-fan"></i><span>{{ t('diagrama.tipo.bomba') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="turbina"><i class="bi bi-wind"></i><span>{{ t('diagrama.tipo.turbina') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="compressor"><i class="bi bi-gear-wide-connected"></i><span>{{ t('diagrama.tipo.compressor') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="camara_combustao"><i class="bi bi-fire"></i><span>{{ t('diagrama.tipo.camara_combustao') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="resfriador"><i class="bi bi-snow"></i><span>{{ t('diagrama.tipo.resfriador') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="evaporador"><i class="bi bi-thermometer-snow"></i><span>{{ t('diagrama.tipo.evaporador') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="valvula_expansao"><i class="bi bi-funnel"></i><span>{{ t('diagrama.tipo.valvula_expansao') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="condensador"><i class="bi bi-droplet-half"></i><span>{{ t('diagrama.tipo.condensador') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="tanque"><i class="bi bi-archive"></i><span>{{ t('diagrama.tipo.tanque') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="texto"><i class="bi bi-fonts"></i><span>{{ t('diagrama.tipo.texto') }}</span></button>
+        <button class="fluxo-item-paleta" data-tipo="bandeira"><i class="bi bi-flag"></i><span>{{ t('diagrama.tipo.bandeira') }}</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="fluxo-modal-dados-desenho" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-card-heading"></i> {{ t('diagrama.dados_do_desenho') }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small">{{ t('diagrama.dados_do_desenho_explicacao') }}</p>
+        <div class="row g-2">
+          <div class="col-12">
+            <label class="form-label mb-1">{{ t('diagrama.md_empresa') }}</label>
+            <input type="text" id="fluxo-md-empresa" class="form-control form-control-sm">
+          </div>
+          <div class="col-12">
+            <label class="form-label mb-1">{{ t('diagrama.md_cliente') }}</label>
+            <input type="text" id="fluxo-md-cliente" class="form-control form-control-sm">
+          </div>
+          <div class="col-12">
+            <label class="form-label mb-1">{{ t('diagrama.md_projeto') }}</label>
+            <input type="text" id="fluxo-md-projeto" class="form-control form-control-sm">
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">{{ t('diagrama.md_numero_desenho') }}</label>
+            <input type="text" id="fluxo-md-numero-desenho" class="form-control form-control-sm">
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">{{ t('diagrama.md_revisao') }}</label>
+            <input type="text" id="fluxo-md-revisao" class="form-control form-control-sm">
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">{{ t('diagrama.md_desenhista') }}</label>
+            <input type="text" id="fluxo-md-desenhista" class="form-control form-control-sm">
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">{{ t('diagrama.md_escala') }}</label>
+            <input type="text" id="fluxo-md-escala" class="form-control form-control-sm" placeholder="{{ t('diagrama.md_escala_placeholder') }}">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ t('diagrama.fechar') }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="fluxo-modal-ciclo" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ t('ciclo.titulo') }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="fluxo-ciclo-corpo"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.FLUXO_RESOLVER_URL = "{{ url_for('diagramas.resolver', diagrama_id=diagrama.id) }}";
+  window.FLUXO_DADOS_INICIAIS = {{ diagrama.get_conteudo() | tojson }};
+  window.FLUXO_SALVAR_URL = "{{ url_for('diagramas.salvar', diagrama_id=diagrama.id) }}";
+  window.FLUXO_EXPORTAR_PDF_URL_TEMPLATE = "{{ url_for('diagramas.exportar_pagina_pdf', diagrama_id=diagrama.id, pagina_id='__PAG__') }}";
+  window.FLUXO_MODULOS_URL_BASE = "{{ url_for('modules.detalhe', modulo_id='__ID__') }}".replace("__ID__", "");
+  window.FLUXO_CAMPOS_URL_TEMPLATE = "{{ url_for('diagramas.campos_do_modulo', modulo_id='__ID__') }}";
+  window.FLUXO_CALCULAR_URL_TEMPLATE = "{{ url_for('diagramas.calcular_modulo', modulo_id='__ID__') }}";
+  window.FLUXO_REUTILIZACAO = {{ mapa_reutilizacao | tojson }};
+  window.FLUXO_I18N = {
+    salvando: {{ t('diagrama.salvando') | tojson }},
+    salvo: {{ t('diagrama.salvo_com_sucesso') | tojson }},
+    erroSalvar: {{ t('diagrama.erro_ao_salvar') | tojson }},
+    confirmarLimpar: {{ t('diagrama.confirmar_limpar') | tojson }},
+    dicaConectarPadrao: {{ t('diagrama.dica_conectar') | tojson }},
+    dicaConectarOrigem: {{ t('diagrama.dica_conectar_origem') | tojson }},
+    dicaConectarDestino: {{ t('diagrama.dica_conectar_destino') | tojson }},
+    calcular: {{ t('diagrama.calcular') | tojson }},
+    calculando: {{ t('diagrama.calculando') | tojson }},
+    recalcular: {{ t('diagrama.recalcular') | tojson }},
+    erroCalcular: {{ t('diagrama.erro_ao_calcular') | tojson }},
+    resultadosCalculo: {{ t('diagrama.resultados_calculo') | tojson }},
+    sugeridoDe: {{ t('diagrama.sugerido_de') | tojson }},
+    sugeridoDeComDensidade: {{ t('diagrama.sugerido_de_com_densidade') | tojson }},
+    paginaVaziaExportar: {{ t('diagrama.pagina_vazia_exportar') | tojson }},
+    exportandoPdf: {{ t('diagrama.exportando_pdf') | tojson }},
+    erroExportarPdf: {{ t('diagrama.erro_exportar_pdf') | tojson }},
+    excluirPagina: {{ t('diagrama.excluir_pagina') | tojson }},
+    nomePaginaPadrao: {{ t('diagrama.nova_pagina') | tojson }},
+    nomeNovaPaginaPrompt: {{ t('diagrama.nome_nova_pagina_prompt') | tojson }},
+    renomearPaginaPrompt: {{ t('diagrama.renomear_pagina_prompt') | tojson }},
+    naoPodeExcluirUltimaPagina: {{ t('diagrama.nao_pode_excluir_ultima_pagina') | tojson }},
+    confirmarExcluirPagina: {{ t('diagrama.confirmar_excluir_pagina') | tojson }},
+    bandeiraSemDestino: {{ t('diagrama.bandeira_sem_destino') | tojson }},
+    ciclo: {
+      aplicado: {{ t('ciclo.aplicado') | tojson }},
+      correntes: {{ t('ciclo.correntes') | tojson }},
+      equipamentos: {{ t('ciclo.equipamentos') | tojson }},
+      resumo: {{ t('ciclo.resumo') | tojson }},
+      resolvendo: {{ t('ciclo.resolvendo') | tojson }},
+      erro_generico: {{ t('ciclo.erro_generico') | tojson }},
+      col: {linha: {{ t('ciclo.col.linha') | tojson }}, p: {{ t('ciclo.col.p') | tojson }}, t: {{ t('ciclo.col.t') | tojson }}, h: {{ t('ciclo.col.h') | tojson }}, s: {{ t('ciclo.col.s') | tojson }}, x: {{ t('ciclo.col.x') | tojson }}, fase: {{ t('ciclo.col.fase') | tojson }}, equip: {{ t('ciclo.col.equip') | tojson }}, w: {{ t('ciclo.col.w') | tojson }}, q: {{ t('ciclo.col.q') | tojson }}},
+      fase: {liquido: {{ t('ciclo.fase.liquido') | tojson }}, vapor: {{ t('ciclo.fase.vapor') | tojson }}, mistura: {{ t('ciclo.fase.mistura') | tojson }}, supercritico: {{ t('ciclo.fase.supercritico') | tojson }}},
+      r: {vazao: {{ t('ciclo.r.vazao') | tojson }}, w_turbina: {{ t('ciclo.r.w_turbina') | tojson }}, w_bomba: {{ t('ciclo.r.w_bomba') | tojson }}, w_liquido: {{ t('ciclo.r.w_liquido') | tojson }}, q_entrada: {{ t('ciclo.r.q_entrada') | tojson }}, q_saida: {{ t('ciclo.r.q_saida') | tojson }}, rendimento: {{ t('ciclo.r.rendimento') | tojson }}, bwr: {{ t('ciclo.r.bwr') | tojson }}, q_evaporador: {{ t('ciclo.r.q_evaporador') | tojson }}, q_condensador: {{ t('ciclo.r.q_condensador') | tojson }}, w_compressor: {{ t('ciclo.r.w_compressor') | tojson }}, cop: {{ t('ciclo.r.cop') | tojson }}, cop_bc: {{ t('ciclo.r.cop_bc') | tojson }}, fluido: {{ t('ciclo.r.fluido') | tojson }}}
+    },
+    tipos: {
+      fornalha: {{ t('diagrama.tipo.fornalha') | tojson }},
+      caldeira_flamotubular: {{ t('diagrama.tipo.caldeira_flamotubular') | tojson }},
+      caldeira_aquatubular: {{ t('diagrama.tipo.caldeira_aquatubular') | tojson }},
+      economizador: {{ t('diagrama.tipo.economizador') | tojson }},
+      superaquecedor: {{ t('diagrama.tipo.superaquecedor') | tojson }},
+      aquecedor_ar: {{ t('diagrama.tipo.aquecedor_ar') | tojson }},
+      trocador: {{ t('diagrama.tipo.trocador') | tojson }},
+      vaso: {{ t('diagrama.tipo.vaso') | tojson }},
+      tubulacao: {{ t('diagrama.tipo.tubulacao') | tojson }},
+      tubulacao_vapor: {{ t('diagrama.tipo.tubulacao_vapor') | tojson }},
+      tubulacao_agua: {{ t('diagrama.tipo.tubulacao_agua') | tojson }},
+      tubulacao_condensado: {{ t('diagrama.tipo.tubulacao_condensado') | tojson }},
+      tubulacao_combustivel: {{ t('diagrama.tipo.tubulacao_combustivel') | tojson }},
+      tubulacao_dreno: {{ t('diagrama.tipo.tubulacao_dreno') | tojson }},
+      valvula_gaveta: {{ t('diagrama.tipo.valvula_gaveta') | tojson }},
+      valvula_globo: {{ t('diagrama.tipo.valvula_globo') | tojson }},
+      valvula_esfera: {{ t('diagrama.tipo.valvula_esfera') | tojson }},
+      valvula_borboleta: {{ t('diagrama.tipo.valvula_borboleta') | tojson }},
+      valvula_retencao: {{ t('diagrama.tipo.valvula_retencao') | tojson }},
+      valvula_seguranca: {{ t('diagrama.tipo.valvula_seguranca') | tojson }},
+      valvula_controle: {{ t('diagrama.tipo.valvula_controle') | tojson }},
+      bomba: {{ t('diagrama.tipo.bomba') | tojson }},
+      turbina: {{ t('diagrama.tipo.turbina') | tojson }},
+      condensador: {{ t('diagrama.tipo.condensador') | tojson }},
+      compressor: {{ t('diagrama.tipo.compressor') | tojson }},
+      camara_combustao: {{ t('diagrama.tipo.camara_combustao') | tojson }},
+      resfriador: {{ t('diagrama.tipo.resfriador') | tojson }},
+      evaporador: {{ t('diagrama.tipo.evaporador') | tojson }},
+      valvula_expansao: {{ t('diagrama.tipo.valvula_expansao') | tojson }},
+      tanque: {{ t('diagrama.tipo.tanque') | tojson }},
+      texto: {{ t('diagrama.tipo.texto') | tojson }},
+      caldeira: {{ t('diagrama.tipo.caldeira_flamotubular') | tojson }},
+      valvula: {{ t('diagrama.tipo.valvula_gaveta') | tojson }}
+    }
+  };
+</script>
+{% endblock %}

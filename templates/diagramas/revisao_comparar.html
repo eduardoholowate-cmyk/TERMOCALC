@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ t('revisao.comparar') }} — {{ diagrama.nome }} — TermoCalc{% endblock %}
+{% block page_title %}Rev. {{ rev.rotulo }} → {{ rotulo_depois }}{% endblock %}
+{% block content %}
+
+<div class="d-flex gap-2 mb-3">
+  <a href="{{ url_for('diagramas.revisoes', diagrama_id=diagrama.id) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> {{ t('revisao.voltar') }}
+  </a>
+</div>
+
+{% if not mudancas %}
+<div class="panel-card p-5 text-center text-muted">
+  <i class="bi bi-check2-circle" style="font-size:2.5rem; color:#2e7d32;"></i>
+  <p class="mt-3 mb-0">{{ t('revisao.sem_diferencas') }}</p>
+</div>
+{% else %}
+<p class="text-muted">{{ t('revisao.total_mudancas', n=mudancas|length) }}</p>
+<div class="table-card-wrap">
+  <table class="table card-table align-middle">
+    <thead><tr><th>{{ t('revisao.col_acao') }}</th><th>{{ t('verificacao.col_pagina') }}</th><th>{{ t('verificacao.col_elemento') }}</th><th>{{ t('revisao.col_campo') }}</th><th>{{ t('revisao.col_antes') }}</th><th>{{ t('revisao.col_depois') }}</th></tr></thead>
+    <tbody>
+      {% for m in mudancas %}
+      <tr>
+        <td><span class="type-chip {{ 'chip-isolante' if m.acao == 'adicionado' else ('chip-outro' if m.acao == 'removido' else 'chip-metal') }}">{{ t('revisao.acao_' ~ m.acao) }}</span></td>
+        <td>{{ m.pagina }}</td>
+        <td class="cell-mono">{{ m.elemento or '—' }}</td>
+        <td>{{ m.campo or '—' }}</td>
+        <td class="cell-mono">{{ m.antes or '—' }}</td>
+        <td class="cell-mono">{{ m.depois or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% endblock %}

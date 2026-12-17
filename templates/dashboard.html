@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — TermoCalc{% endblock %}
+{% block page_title %}{{ t('nav.dashboard') }}{% endblock %}
+{% block content %}
+
+<div class="dash-hero mb-4">
+  <h2>{{ t('dashboard.bem_vindo', nome=current_user.nome.split(' ')[0]) }}</h2>
+  <p>{{ t('dashboard.subtitulo') }}</p>
+</div>
+
+<h6 class="dash-section-label">{{ t('dashboard.acoes_rapidas') }}</h6>
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <a href="{{ url_for('modules.listar') }}" class="dash-quick-action">
+      <div class="dash-quick-action-icon dash-icon-primary"><i class="bi bi-calculator"></i></div>
+      <div>
+        <h3>{{ t('dashboard.novo_calculo') }}</h3>
+        <p>{{ t('dashboard.novo_calculo_desc') }}</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <form method="POST" action="{{ url_for('diagramas.novo') }}">
+      <button type="submit" class="dash-quick-action w-100">
+        <div class="dash-quick-action-icon dash-icon-accent"><i class="bi bi-diagram-3"></i></div>
+        <div>
+          <h3>{{ t('dashboard.novo_fluxograma') }}</h3>
+          <p>{{ t('dashboard.novo_fluxograma_desc') }}</p>
+        </div>
+      </button>
+    </form>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('projects.listar') }}" class="dash-quick-action">
+      <div class="dash-quick-action-icon dash-icon-steam"><i class="bi bi-kanban"></i></div>
+      <div>
+        <h3>{{ t('dashboard.novo_projeto') }}</h3>
+        <p>{{ t('dashboard.novo_projeto_desc') }}</p>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-value">{{ total_calculos }}</div>
+      <div class="stat-label"><i class="bi bi-calculator"></i> {{ t('dashboard.calculos_realizados') }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-value">{{ total_fluxogramas }}</div>
+      <div class="stat-label"><i class="bi bi-diagram-3"></i> {{ t('dashboard.fluxogramas_criados') }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-value">{{ total_projetos }}</div>
+      <div class="stat-label"><i class="bi bi-kanban"></i> {{ t('dashboard.projetos') }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-value">{{ total_materiais }}</div>
+      <div class="stat-label"><i class="bi bi-boxes"></i> {{ t('dashboard.materiais_cadastrados') }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-value">{{ total_combustiveis }}</div>
+      <div class="stat-label"><i class="bi bi-fuel-pump"></i> {{ t('dashboard.combustiveis_cadastrados') }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg">
+    <div class="stat-card">
+      <div class="stat-value">{{ total_modulos }}</div>
+      <div class="stat-label"><i class="bi bi-diagram-2"></i> {{ t('dashboard.modulos_disponiveis') }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="panel-card p-3 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="display-font mb-0">{{ t('dashboard.modulos_engenharia') }}</h6>
+        <a href="{{ url_for('modules.listar') }}" class="small">{{ t('dashboard.ver_todos') }} <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="row g-3">
+        {% for m in modulos[:6] %}
+        <div class="col-md-6">
+          <a href="{{ url_for('modules.detalhe', modulo_id=m.id) }}" class="text-decoration-none text-reset">
+            <div class="module-card">
+              <div class="module-icon {{ m.category | categoria_cor }}"><i class="bi {{ m.icon }}"></i></div>
+              <h3>{{ m | nome_modulo }}</h3>
+              <p>{{ m | desc_modulo }}</p>
+            </div>
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="panel-card p-3 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="display-font mb-0">{{ t('dashboard.fluxogramas_recentes') }}</h6>
+        <a href="{{ url_for('diagramas.listar') }}" class="small">{{ t('dashboard.ver_todos') }} <i class="bi bi-arrow-right"></i></a>
+      </div>
+      {% if ultimos_fluxogramas %}
+        {% for f in ultimos_fluxogramas %}
+        <a href="{{ url_for('diagramas.editor', diagrama_id=f.id) }}" class="dash-list-item">
+          <div>
+            <div class="dash-list-item-titulo"><i class="bi bi-diagram-3"></i> {{ f.nome }}</div>
+            <div class="dash-list-item-meta">{{ f.atualizado_em.strftime('%d/%m/%Y %H:%M') }}</div>
+          </div>
+          <i class="bi bi-arrow-right text-muted"></i>
+        </a>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted small mb-0">{{ t('dashboard.nenhum_fluxograma') }}</p>
+      {% endif %}
+    </div>
+
+    <div class="panel-card p-3">
+      <h6 class="display-font mb-3">{{ t('dashboard.ultimos_calculos') }}</h6>
+      {% if ultimos_calculos %}
+        {% for c in ultimos_calculos %}
+        <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid var(--color-border);">
+          <div>
+            <div style="font-size:.87rem; font-weight:600;">{{ modulo_nome_traduzido(c.modulo_id, c.modulo_nome) }}</div>
+            <div class="text-muted" style="font-size:.75rem;">{{ c.criado_em.strftime('%d/%m/%Y %H:%M') }}</div>
+          </div>
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-file-earmark-pdf"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><h6 class="dropdown-header">{{ t('pdf.escolher_idioma') }}</h6></li>
+              {% for codigo, nome in idiomas_disponiveis.items() %}
+              <li><a class="dropdown-item" href="{{ url_for('modules.exportar_pdf', calc_id=c.id, idioma=codigo) }}">{{ nome }}</a></li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted small mb-0">{{ t('dashboard.nenhum_calculo') }}</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

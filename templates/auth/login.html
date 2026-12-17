@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ t('auth.entrar') }} — TermoCalc{% endblock %}
+{% block content_public %}
+<div class="auth-wrapper">
+  <div class="auth-tagline">
+    {{ t('auth.tagline_l1') }}<br>{{ t('auth.tagline_l2') }}
+    <span class="auth-tagline-bar"></span>
+  </div>
+
+  <div class="auth-card-light">
+    <div class="auth-brand">UTFPR <span>TermoCalc</span></div>
+    <h4 class="display-font">{{ t('auth.boas_vindas') }}</h4>
+    <p class="auth-subtitle">{{ t('auth.conecte_se') }}</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      <div class="auth-input-group">
+        <i class="bi bi-person auth-input-icon"></i>
+        <input type="email" name="email" required autofocus placeholder="{{ t('auth.email') }}">
+      </div>
+      <div class="auth-input-group">
+        <i class="bi bi-lock auth-input-icon"></i>
+        <input type="password" name="senha" id="login-senha" class="auth-input-pass" required placeholder="{{ t('auth.senha') }}">
+        <button type="button" class="auth-toggle-pass" data-target="login-senha" aria-label="{{ t('auth.senha') }}">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="lembrar" id="lembrar">
+        <label class="form-check-label" for="lembrar" style="font-size:.85rem; color:#5c6673;">{{ t('auth.manter_conectado') }}</label>
+      </div>
+
+      <button type="submit" class="btn btn-utfpr">{{ t('auth.entrar') }}</button>
+      <a href="{{ url_for('auth.recuperar_senha') }}" class="auth-forgot-center">{{ t('auth.esqueceu_senha') }}</a>
+    </form>
+
+    <p class="auth-footer-light">
+      {{ t('auth.nao_tem_conta') }} <a href="{{ url_for('auth.registro') }}" class="auth-link-utfpr">{{ t('auth.cadastre_se') }}</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

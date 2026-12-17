@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}{{ t('fuels.novo') }} — TermoCalc{% endblock %}
+{% block page_title %}{{ t('fuels.novo') }}{% endblock %}
+{% block content %}
+
+<div class="panel-card p-4" style="max-width:820px;">
+  <form method="POST" id="fuel-form">
+    <div class="row g-3">
+      <div class="col-md-8">
+        <label class="form-label">{{ t('fuels.nome_combustivel') }}</label>
+        <input type="text" name="nome" class="form-control" required placeholder="Ex.: Óleo BPF, Gás Natural, Lenha">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">{{ t('common.tipo') }}</label>
+        <select name="tipo" class="form-select">
+          <option value="Líquido">{{ t('fuels.liquido') }}</option>
+          <option value="Gasoso">{{ t('fuels.gasoso') }}</option>
+          <option value="Sólido">{{ t('fuels.solido') }}</option>
+        </select>
+      </div>
+
+      <div class="col-12 mt-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <label class="form-label mb-0">{{ t('fuels.analise_elementar') }}</label>
+          <span class="type-chip chip-outro" id="soma-indicador">{{ t('fuels.soma_label') }} 0,0%</span>
+        </div>
+        <div class="form-text-unit">{{ t('fuels.soma_aviso') }}</div>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">{{ t('fuels.carbono') }}</label>
+        <input type="number" step="any" name="carbono" class="form-control campo-analise" value="0">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ t('fuels.hidrogenio') }}</label>
+        <input type="number" step="any" name="hidrogenio" class="form-control campo-analise" value="0">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ t('fuels.oxigenio') }}</label>
+        <input type="number" step="any" name="oxigenio" class="form-control campo-analise" value="0">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ t('fuels.enxofre') }}</label>
+        <input type="number" step="any" name="enxofre" class="form-control campo-analise" value="0">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ t('fuels.nitrogenio') }}</label>
+        <input type="number" step="any" name="nitrogenio" class="form-control campo-analise" value="0">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ t('fuels.umidade') }}</label>
+        <input type="number" step="any" name="umidade" class="form-control campo-analise" value="0">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">{{ t('fuels.cinzas') }}</label>
+        <input type="number" step="any" name="cinzas" class="form-control campo-analise" value="0">
+      </div>
+
+      <div class="col-12 mt-2"><label class="form-label mb-0">{{ t('fuels.poder_calorifico') }}</label></div>
+      <div class="col-12">
+        <button type="button" id="btn-estimar-pci" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-calculator"></i> {{ t('fuels.estimar_pci') }}
+        </button>
+        <span id="msg-pci" class="small text-muted ms-2">{{ t('fuels.estimar_pci_dica') }}</span>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">PCI <span class="form-text-unit">[kJ/kg]</span></label>
+        <input type="number" step="any" name="pci" class="form-control" placeholder="Ex.: 42000">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">PCS <span class="form-text-unit">[kJ/kg]</span></label>
+        <input type="number" step="any" name="pcs" class="form-control" placeholder="Opcional">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">{{ t('materials.densidade') }} <span class="form-text-unit">[kg/m³]</span></label>
+        <input type="number" step="any" name="densidade" class="form-control" placeholder="Opcional">
+      </div>
+
+      <div class="col-12">
+        <label class="form-label">{{ t('common.observacoes') }}</label>
+        <textarea name="observacoes" class="form-control" rows="3"></textarea>
+      </div>
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-thermal">{{ t('fuels.salvar') }}</button>
+      <a href="{{ url_for('fuels.listar') }}" class="btn btn-outline-secondary">{{ t('common.cancelar') }}</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  (function () {
+    const somaLabel = {{ t('fuels.soma_label') | tojson }};
+    const campos = document.querySelectorAll('.campo-analise');
+    const indicador = document.getElementById('soma-indicador');
+    function atualizarSoma() {
+      let soma = 0;
+      campos.forEach(c => { soma += parseFloat(c.value) || 0; });
+      indicador.textContent = somaLabel + ' ' + soma.toFixed(1).replace('.', ',') + '%';
+      indicador.classList.toggle('chip-isolante', soma >= 95 && soma <= 105);
+      indicador.classList.toggle('chip-outro', !(soma >= 95 && soma <= 105));
+    }
+    campos.forEach(c => c.addEventListener('input', atualizarSoma));
+    atualizarSoma();
+
+    const btn = document.getElementById('btn-estimar-pci');
+    btn.addEventListener('click', function () {
+      const dados = new FormData(document.getElementById('fuel-form'));
+      fetch({{ url_for('fuels.estimar_pci') | tojson }}, { method: 'POST', body: dados })
+        .then(r => r.json().then(j => ({ ok: r.ok, j: j })))
+        .then(({ ok, j }) => {
+          const msg = document.getElementById('msg-pci');
+          if (!ok) { msg.textContent = j.erro; return; }
+          document.querySelector('[name=pci]').value = j.pci;
+          document.querySelector('[name=pcs]').value = j.pcs;
+          msg.textContent = {{ t('fuels.estimar_pci_ok') | tojson }};
+        });
+    });
+  })();
+</script>
+
+{% endblock %}

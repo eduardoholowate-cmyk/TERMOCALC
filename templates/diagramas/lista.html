@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ t('diagrama.lista_de_elementos') }} — {{ diagrama.nome }} — TermoCalc{% endblock %}
+{% block page_title %}{{ t('diagrama.lista_de_elementos') }} — {{ diagrama.nome }}{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <a href="{{ url_for('diagramas.editor', diagrama_id=diagrama.id) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> {{ t('diagrama.voltar_editor') }}
+  </a>
+  <a href="{{ url_for('diagramas.lista_elementos_csv', diagrama_id=diagrama.id) }}" class="btn btn-sm btn-outline-primary">
+    <i class="bi bi-download"></i> {{ t('diagrama.exportar_csv') }}
+  </a>
+</div>
+
+{% set total = grupos.equipamentos | length + grupos.tubulacoes | length + grupos.valvulas | length + grupos.outros | length %}
+
+{% if total == 0 %}
+<div class="panel-card p-5 text-center text-muted">
+  <i class="bi bi-list-columns" style="font-size:2.5rem; opacity:.3;"></i>
+  <p class="mt-3 mb-0">{{ t('diagrama.lista_vazia') }}</p>
+</div>
+{% endif %}
+
+{% macro tabela(titulo, linhas, mostrar_tamanho) %}
+{% if linhas %}
+<div class="table-card-wrap mb-3">
+  <h6 class="display-font px-3 pt-3 mb-2" style="font-size:.85rem;">{{ titulo }} <span class="text-muted">({{ linhas | length }})</span></h6>
+  <div class="table-responsive">
+    <table class="table card-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>{{ t('diagrama.col_pagina') }}</th>
+          <th>{{ t('diagrama.col_tag') }}</th>
+          <th>{{ t('diagrama.col_tipo') }}</th>
+          <th>{{ t('diagrama.col_descricao') }}</th>
+          {% if mostrar_tamanho %}<th>{{ t('diagrama.col_tamanho') }}</th>{% endif %}
+          <th>{{ t('diagrama.col_fluido') }}</th>
+          <th>{{ t('diagrama.col_projeto') }}</th>
+          <th>{{ t('diagrama.col_operacao') }}</th>
+          <th class="text-end">{{ t('diagrama.col_calculado') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for linha in linhas %}
+        <tr>
+          <td class="text-muted" style="font-size:.78rem;">{{ linha.pagina or "—" }}</td>
+          <td class="cell-mono">{{ linha.tag or "—" }}</td>
+          <td>{{ linha.tipo }}</td>
+          <td>{{ linha.rotulo or "—" }}</td>
+          {% if mostrar_tamanho %}<td class="cell-mono">{{ linha.tamanho or "—" }}</td>{% endif %}
+          <td>{{ linha.fluido or "—" }}</td>
+          <td class="cell-mono">{{ linha.projeto or "—" }}</td>
+          <td class="cell-mono">{{ linha.operacao or "—" }}</td>
+          <td class="text-end">
+            {% if linha.tem_calculo %}
+              <i class="bi bi-check-circle-fill text-success" title="{{ t('diagrama.col_calculado') }}"></i>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endmacro %}
+
+{{ tabela(t('diagrama.equipamentos_calculo'), grupos.equipamentos, false) }}
+{{ tabela(t('diagrama.valvulas'), grupos.valvulas, false) }}
+{{ tabela(t('diagrama.tipo.tubulacao').split(' (')[0], grupos.tubulacoes, true) }}
+{{ tabela(t('diagrama.outros_elementos'), grupos.outros, false) }}
+
+{% endblock %}

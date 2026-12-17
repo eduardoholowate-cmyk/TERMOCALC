@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{{ projeto.nome }} — TermoCalc
+<h6 class="display-font mb-3 mt-4">{{ t('projects.fluxogramas_vinculados') }}</h6>
+<div class="panel-card p-3 mb-3">
+  <form method="POST" action="{{ url_for('diagramas.novo') }}" class="d-flex gap-2">
+    <input type="hidden" name="projeto_id" value="{{ projeto.id }}">
+    <input type="text" name="nome" class="form-control" placeholder="{{ t('diagrama.nome_placeholder') }}" required>
+    <button type="submit" class="btn btn-thermal btn-sm text-nowrap"><i class="bi bi-plus-lg"></i> {{ t('diagrama.novo_diagrama') }}</button>
+  </form>
+</div>
+<div class="table-card-wrap mb-4">
+  {% if projeto.diagramas %}
+  <table class="table card-table align-middle">
+    <thead><tr><th>{{ t('diagrama.titulo_pagina_lista') }}</th><th>{{ t('diagrama.atualizado_em') }}</th><th class="text-end">{{ t('common.acoes') }}</th></tr></thead>
+    <tbody>
+      {% for d in projeto.diagramas %}
+      <tr>
+        <td class="cell-title"><i class="bi bi-diagram-3 text-accent"></i> {{ d.nome }}</td>
+        <td class="cell-mono">{{ d.atualizado_em.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td class="text-end">
+          <a href="{{ url_for('diagramas.editor', diagrama_id=d.id) }}" class="btn btn-sm btn-outline-secondary" title="{{ t('diagrama.abrir') }}"><i class="bi bi-box-arrow-up-right"></i></a>
+          <a href="{{ url_for('diagramas.lista_elementos', diagrama_id=d.id) }}" class="btn btn-sm btn-outline-secondary" title="{{ t('diagrama.lista_de_elementos') }}"><i class="bi bi-list-columns"></i></a>
+          <form method="POST" action="{{ url_for('diagramas.vincular', diagrama_id=d.id) }}" class="d-inline">
+            <input type="hidden" name="projeto_id" value="">
+            <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('diagrama.desvincular') }}"><i class="bi bi-link-45deg"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="table-empty-state">
+    <i class="bi bi-diagram-3"></i>
+    <p class="mb-0 mt-3">{{ t('projects.nenhum_fluxograma_vinculado') }}</p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+{% block page_title %}{{ projeto.nome }}{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <div class="dropdown">
+    <button class="btn btn-thermal btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+      <i class="bi bi-file-earmark-pdf"></i> {{ t('projects.relatorio_pdf') }}
+    </button>
+    <ul class="dropdown-menu">
+      <li><h6 class="dropdown-header">{{ t('pdf.escolher_idioma') }}</h6></li>
+      {% for codigo, nome in idiomas_disponiveis.items() %}
+      <li><a class="dropdown-item" href="{{ url_for('projects.relatorio_pdf', project_id=projeto.id, idioma=codigo) }}">{{ nome }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  <a href="{{ url_for('projects.exportar', project_id=projeto.id) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> {{ t('projects.exportar') }}</a>
+  <form method="POST" action="{{ url_for('projects.duplicar', project_id=projeto.id) }}">
+    <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-copy"></i> {{ t('common.duplicar') }}</button>
+  </form>
+</div>
+
+<div class="panel-card p-3 mb-4">
+  <div class="row">
+    <div class="col-md-4"><strong>{{ t('projects.cliente') }}:</strong> {{ projeto.cliente or '—' }}</div>
+    <div class="col-md-4"><strong>{{ t('common.status') }}:</strong> {{ projeto.status | status_traduzido }}</div>
+    <div class="col-md-4"><strong>{{ t('projects.criado_em') }}:</strong> {{ projeto.criado_em.strftime('%d/%m/%Y') }}</div>
+  </div>
+  {% if projeto.descricao %}<p class="text-muted mt-3 mb-0">{{ projeto.descricao }}</p>{% endif %}
+</div>
+
+<h6 class="display-font mb-3">{{ t('projects.calculos_vinculados') }}</h6>
+<div class="table-card-wrap">
+  {% if projeto.calculos %}
+  <table class="table card-table align-middle">
+    <thead><tr><th>{{ t('history.modulo') }}</th><th>{{ t('common.data') }}</th><th class="text-end">{{ t('common.acoes') }}</th></tr></thead>
+    <tbody>
+      {% for c in projeto.calculos %}
+      <tr>
+        <td class="cell-title">{{ modulo_nome_traduzido(c.modulo_id, c.modulo_nome) }}</td>
+        <td class="cell-mono">{{ c.criado_em.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td class="text-end">
+          <div class="dropdown d-inline-block">
+            <button class="btn-row-action action-neutral dropdown-toggle" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false" title="{{ t('common.exportar_pdf') }}">
+              <i class="bi bi-file-earmark-pdf"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><h6 class="dropdown-header">{{ t('pdf.escolher_idioma') }}</h6></li>
+              {% for codigo, nome in idiomas_disponiveis.items() %}
+              <li><a class="dropdown-item" href="{{ url_for('modules.exportar_pdf', calc_id=c.id, idioma=codigo) }}">{{ nome }}</a></li>
+              {% endfor %}
+            </ul>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="table-empty-state">
+    <i class="bi bi-clipboard-x"></i>
+    <p class="mb-0 mt-3">{{ t('projects.nenhum_calculo_vinculado') }}</p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

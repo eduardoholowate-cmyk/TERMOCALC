@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% block title %}{{ modulo | nome_modulo }} — TermoCalc{% endblock %}
+
+{% block extra_scripts %}
+{% if graficos %}
+<script>
+  (function () {
+    const graficos = {{ graficos | tojson }};
+    const paleta = ['#0e7c86', '#f26b2a', '#0b2a4a', '#7cb342', '#8e24aa', '#fbc02d'];
+    let desenhados = false;
+
+    function desenhar() {
+      if (desenhados || !window.Chart) return;
+      desenhados = true;
+      const estilo = getComputedStyle(document.documentElement);
+      Chart.defaults.color = estilo.getPropertyValue('--color-text-muted').trim() || '#5c5e66';
+      Chart.defaults.borderColor = estilo.getPropertyValue('--color-border').trim() || '#dee2e6';
+      graficos.forEach(function (g) {
+        const canvas = document.getElementById('grafico-' + g.id);
+        if (!canvas) return;
+        const casas = function (v) { return Number(v).toLocaleString(undefined, { maximumFractionDigits: 3 }); };
+        let config;
+        if (g.tipo === 'pie') {
+          config = {
+            type: 'doughnut',
+            data: { labels: g.labels, datasets: [{ data: g.series[0].valores, backgroundColor: paleta, borderWidth: 1 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' },
+              tooltip: { callbacks: { label: function (c) { return ' ' + c.label + ': ' + casas(c.parsed) + ' ' + g.unidade; } } } } }
+          };
+        } else if (g.tipo === 'xy') {
+          const ds = g.curvas.map(function (cv, i) {
+            const sat = cv.estilo === 'saturacao';
+            return { label: cv.nome, data: cv.pontos, showLine: true, borderColor: sat ? '#9aa0a6' : paleta[0], backgroundColor: sat ? '#9aa0a6' : paleta[0],
+                     pointRadius: 0, borderWidth: sat ? 1.5 : 2, borderDash: sat ? [6, 4] : [], tension: 0 };
+          });
+          ds.push({ label: 'Estados', data: g.estados, showLine: false, borderColor: paleta[1], backgroundColor: paleta[1],
+                    pointRadius: 5, pointHoverRadius: 7 });
+          config = {
+            type: 'scatter',
+            data: { datasets: ds },
+            plugins: [{ id: 'rotulosEstados', afterDatasetsDraw: function (chart) {
+              const idx = chart.data.datasets.length - 1;
+              const ctx = chart.ctx;
+              ctx.save();
+              ctx.fillStyle = Chart.defaults.color;
+              ctx.font = 'bold 13px sans-serif';
+              chart.getDatasetMeta(idx).data.forEach(function (el, i) {
+                ctx.fillText(chart.data.datasets[idx].data[i].rotulo, el.x + 8, el.y - 8);
+              });
+              ctx.restore();
+            } }],
+            options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 18, right: 16 } },
+              plugins: { legend: { display: false },
+                tooltip: { callbacks: { label: function (c) {
+                  const pt = c.raw;
+                  const pre = pt.rotulo ? pt.rotulo + ': ' : c.dataset.label + ': ';
+                  return ' ' + pre + casas(pt.x) + ' ; ' + casas(pt.y);
+                } } } },
+              scales: { x: { type: 'linear', title: { display: true, text: g.eixo_x } },
+                        y: { type: g.escala_y === 'log' ? 'logarithmic' : 'linear', title: { display: true, text: g.unidade } } } }
+          };
+        } else if (g.tipo === 'line') {
+          config = {
+            type: 'line',
+            data: { labels: g.labels, datasets: g.series.map(function (s, i) {
+              return { label: s.nome, data: s.valores, borderColor: paleta[i % paleta.length], backgroundColor: paleta[i % paleta.length],
+                       tension: 0.2, pointRadius: g.labels.length > 10 ? 0 : 3 };
+            }) },
+            options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+              plugins: { legend: { display: g.series.length > 1 } },
+              scales: { x: { title: { display: true, text: g.eixo_x } }, y: { title: { display: true, text: g.unidade } } } }
+          };
+        } else {
+          config = {
+            type: 'bar',
+            data: { labels: g.labels, datasets: [{ label: g.series[0].nome, data: g.series[0].valores, backgroundColor: paleta[0] }] },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
+              tooltip: { callbacks: { label: function (c) { return ' ' + casas(c.parsed.x) + ' ' + g.unidade; } } } },
+              scales: { x: { beginAtZero: true, title: { display: !!g.unidade, text: g.unidade } } } }
+          };
+        }
+        new Chart(canvas, config);
+      });
+    }
+
+    // Chart.js mede o canvas ao criar o gráfico; numa aba oculta ele sai com tamanho zero.
+    // Por isso desenha só quando a aba "Gráficos" é aberta pela primeira vez.
+    const botao = document.getElementById('aba-graf-tab');
+    if (botao) botao.addEventListener('shown.bs.tab', desenhar);
+  })();
+</script>
+{% endif %}
+{% endblock %}
+{% block page_title %}{{ modulo | nome_modulo }}{% endblock %}
+{% block chartjs %}{% if graficos %}<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>{% endif %}{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <span class="badge-category {{ modulo.category | categoria_cor }}">{{ modulo.category | categoria_traduzida }}</span>
+  {% if resultado %}
+  <a href="{{ url_for('modules.teoria', modulo_id=modulo.id, **dados_entrada) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-journal-text"></i> {{ t('modules.ver_explicacao') }}
+  </a>
+  {% else %}
+  <a href="{{ url_for('modules.teoria', modulo_id=modulo.id) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-journal-text"></i> {{ t('modules.ver_explicacao') }}
+  </a>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <!-- Coluna do formulário -->
+  <div class="col-lg-5">
+    <div class="panel-card p-3 mb-3">
+      <h6 class="display-font mb-2"><i class="bi bi-pencil-square text-accent"></i> {{ t('modules.dados_entrada') }}</h6>
+      <form method="POST" id="modulo-form">
+        {% if reuso_json %}
+        <div class="mb-3 pb-3" style="border-bottom:1px dashed var(--color-border);">
+          <label class="form-label"><i class="bi bi-arrow-repeat"></i> {{ t('modules.carregar_calculo_anterior') }}</label>
+          <select id="seletor-reuso" class="form-select">
+            <option value="">{{ t('modules.preencher_manualmente') }}</option>
+            {% for r in reuso_json %}
+              <option value="{{ r.id }}">{{ r.label }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text-unit mt-1">{{ t('modules.reaproveitar_desc_pre') }} <a href="{{ url_for('modules.historico') }}">{{ t('modules.historico_completo') }}</a>.</div>
+        </div>
+        {% endif %}
+        {% if combustiveis_json %}
+        <div class="mb-3 pb-3" style="border-bottom:1px dashed var(--color-border);">
+          <label class="form-label"><i class="bi bi-fuel-pump"></i> {{ t('modules.carregar_combustivel') }}</label>
+          <select id="seletor-combustivel" class="form-select">
+            <option value="">{{ t('modules.preencher_manualmente') }}</option>
+            {% for c in combustiveis_json %}
+              <option value="{{ c.id }}">{{ c.nome }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text-unit mt-1">{{ t('modules.combustivel_desc_pre') }} <a href="{{ url_for('fuels.listar') }}">{{ t('modules.cadastro_combustiveis') }}</a>.</div>
+        </div>
+        {% endif %}
+        {% for f in modulo.fields %}
+        <div class="mb-2">
+          <label class="form-label mb-1">{{ campo_label(modulo.id, f) }}{% if f.unit %} <span class="form-text-unit field-unit-label" data-unit-si="{{ f.unit }}">[{{ f.unit }}]</span>{% endif %}</label>
+          {% if f.type == 'select' %}
+            <select name="{{ f.name }}" class="form-select" {% if f.required %}required{% endif %}>
+              {% for value, rotulo in f.options %}
+                <option value="{{ value }}" {% if dados_entrada.get(f.name) == value %}selected{% endif %}>{{ campo_opcao_traduzida(modulo.id, f.name, value, rotulo) }}</option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <input type="number" step="{{ f.step }}" name="{{ f.name }}" class="form-control"
+                   {% if f.unit %}data-unit-si="{{ f.unit }}"{% endif %}
+                   {% if f.min is not none %}min="{{ f.min }}" data-min-si="{{ f.min }}"{% endif %}
+                   {% if f.max is not none %}max="{{ f.max }}" data-max-si="{{ f.max }}"{% endif %}
+                   value="{{ dados_entrada.get(f.name, f.default if f.default is not none else '') }}"
+                   {% if f.required %}required{% endif %}>
+          {% endif %}
+          {% if f.help %}<div class="form-text-unit mt-1">{{ campo_help(modulo.id, f) }}</div>{% endif %}
+        </div>
+        {% endfor %}
+
+        {% if projetos_usuario %}
+        <div class="mb-3">
+          <label class="form-label">{{ t('modules.vincular_projeto') }} <span class="form-text-unit">{{ t('common.opcional') }}</span></label>
+          <select name="projeto_id" class="form-select">
+            <option value="">{{ t('common.nenhum_selecao') }}</option>
+            {% for p in projetos_usuario %}
+              <option value="{{ p.id }}">{{ p.nome }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-thermal w-100 mt-2">
+          <i class="bi bi-calculator"></i> {{ t('modules.calcular') }}
+        </button>
+      </form>
+
+      {% if reuso_json %}
+      <script>
+        (function () {
+          const calculosReutilizaveis = {{ reuso_json | tojson }};
+          const seletor = document.getElementById('seletor-reuso');
+          const form = document.getElementById('modulo-form');
+          if (!seletor || !form) return;
+
+          seletor.addEventListener('change', function () {
+            const calculo = calculosReutilizaveis.find(c => String(c.id) === seletor.value);
+            if (!calculo) return;
+            Object.keys(calculo.campos).forEach(function (nomeCampoFormulario) {
+              const valor = calculo.campos[nomeCampoFormulario];
+              if (valor === null || valor === undefined) return;
+              const input = form.querySelector('[name="' + nomeCampoFormulario + '"]');
+              if (!input) return;
+              if (window.TermoCalcUnidades && input.hasAttribute('data-unit-si')) {
+                window.TermoCalcUnidades.definirValorSI(input, valor);
+              } else {
+                input.value = valor;
+              }
+            });
+          });
+        })();
+      </script>
+      {% endif %}
+
+      {% if combustiveis_json %}
+      <script>
+        (function () {
+          const combustiveis = {{ combustiveis_json | tojson }};
+          const mapaCampos = {{ mapa_campos_combustivel | tojson }};
+          const seletor = document.getElementById('seletor-combustivel');
+          const form = document.getElementById('modulo-form');
+          if (!seletor || !form) return;
+
+          seletor.addEventListener('change', function () {
+            const combustivel = combustiveis.find(c => String(c.id) === seletor.value);
+            if (!combustivel) return;
+            Object.keys(mapaCampos).forEach(function (nomeCampoFormulario) {
+              const propriedade = mapaCampos[nomeCampoFormulario];
+              const valor = combustivel[propriedade];
+              if (valor === null || valor === undefined) return;
+              const input = form.querySelector('[name="' + nomeCampoFormulario + '"]');
+              if (!input) return;
+              if (window.TermoCalcUnidades && input.hasAttribute('data-unit-si')) {
+                window.TermoCalcUnidades.definirValorSI(input, valor);
+              } else {
+                input.value = valor;
+              }
+            });
+          });
+        })();
+      </script>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Coluna dos resultados -->
+  <div class="col-lg-7">
+    {% if resultado %}
+    <div class="panel-card p-3 mb-3">
+      {% if graficos %}
+      <ul class="nav nav-tabs mb-3" id="abas-resultado" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="aba-res-tab" data-bs-toggle="tab" data-bs-target="#aba-res" type="button" role="tab" aria-controls="aba-res" aria-selected="true">
+            <i class="bi bi-clipboard-data"></i> {{ t('modules.resultados') }}
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="aba-graf-tab" data-bs-toggle="tab" data-bs-target="#aba-graf" type="button" role="tab" aria-controls="aba-graf" aria-selected="false">
+            <i class="bi bi-bar-chart-line"></i> {{ t('modules.graficos') }}
+          </button>
+        </li>
+      </ul>
+      <div class="tab-content">
+      <div class="tab-pane fade show active" id="aba-res" role="tabpanel" aria-labelledby="aba-res-tab" tabindex="0">
+      {% endif %}
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="display-font mb-0"><i class="bi bi-clipboard-data text-accent"></i> {{ t('modules.resultados') }}</h6>
+        <span class="badge bg-success-subtle text-success border border-success-subtle">
+          <i class="bi bi-check-circle"></i> {{ t('modules.calculo_salvo') }}
+        </span>
+      </div>
+      {% for r in resultado.results %}
+        <div class="result-item {% if r.highlight %}highlight{% endif %}">
+          <span class="result-label">{{ r.label }}</span>
+          <span class="result-value" data-value-si="{{ r.value }}" data-unit-si="{{ r.unit }}">
+            <span class="rv-number">{{ r.value }}</span> <small class="text-muted rv-unit">{{ r.unit }}</small>
+          </span>
+        </div>
+      {% endfor %}
+      {% if graficos %}
+      </div>
+      <div class="tab-pane fade" id="aba-graf" role="tabpanel" aria-labelledby="aba-graf-tab" tabindex="0">
+        <p class="small text-muted mb-3">{{ t('modules.graficos_dica') }}</p>
+        <div class="row g-3" id="graficos-grade">
+          {% for g in graficos %}
+          <div class="col-12 {{ 'col-xl-6' if g.tipo == 'pie' }}">
+            <div class="grafico-caixa">
+              <div class="grafico-titulo">{{ g.titulo }}{% if g.unidade and g.tipo != 'pie' and g.tipo != 'xy' %} <span class="text-muted">[{{ g.unidade }}]</span>{% endif %}</div>
+              <div class="grafico-area"><canvas id="grafico-{{ g.id }}" role="img" aria-label="{{ g.titulo }}"></canvas></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% else %}
+    <div class="panel-card p-5 text-center text-muted">
+      <i class="bi bi-clipboard-data" style="font-size:2.5rem; opacity:.3;"></i>
+      <p class="mt-3 mb-0">{{ t('modules.preencha_dados_pre') }} <strong>{{ t('modules.calcular') }}</strong> {{ t('modules.preencha_dados_pos') }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

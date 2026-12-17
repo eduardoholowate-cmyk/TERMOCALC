@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ t('modules.ver_explicacao') }} — {{ modulo | nome_modulo }}{% endblock %}
+{% block page_title %}{{ modulo | nome_modulo }}{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <span class="badge-category {{ modulo.category | categoria_cor }}">{{ modulo.category | categoria_traduzida }}</span>
+  <a href="{{ url_for('modules.detalhe', modulo_id=modulo.id) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> {{ t('modules.voltar_ao_calculo') }}
+  </a>
+</div>
+
+<div class="panel-card p-4" style="max-width:820px;">
+  <h6 class="display-font mb-2"><i class="bi bi-journal-text text-accent"></i> {{ t('modules.explicacao_tecnica') }}</h6>
+  <p class="text-muted mb-4">{{ modulo | theory_modulo }}</p>
+
+  <h6 class="display-font mb-2" style="font-size:.9rem;">{{ t('modules.equacoes_utilizadas') }}</h6>
+  {% for eq in modulo.equations %}
+    <div class="equation-box">{{ equacao_traduzida(modulo.id, loop.index, eq) }}</div>
+  {% endfor %}
+
+  <h6 class="display-font mb-2 mt-4" style="font-size:.9rem;"><i class="bi bi-list-ol text-accent"></i> {{ t('modules.passo_a_passo') }}</h6>
+  {% if steps %}
+    {% for s in steps %}
+      <div class="step-block {% if not loop.last %}step-divider{% endif %}">
+        <div class="step-title">{{ s.titulo }}</div>
+        <div class="equation-box mb-2">{{ s.formula }}</div>
+        <div class="step-substituicao">{{ s.substituicao }}</div>
+        <div class="step-resultado"><i class="bi bi-arrow-return-right"></i> {{ s.resultado }}</div>
+      </div>
+    {% endfor %}
+    <p class="text-muted mt-2 mb-0" style="font-size:.78rem;"><i class="bi bi-info-circle"></i> {{ t('modules.passo_a_passo_sempre_si') }}</p>
+  {% else %}
+    <p class="text-muted mb-0">
+      {{ t('modules.passo_a_passo_vazio_pre') }}
+      <a href="{{ url_for('modules.detalhe', modulo_id=modulo.id) }}">{{ t('modules.passo_a_passo_vazio_link') }}</a>
+      {{ t('modules.passo_a_passo_vazio_pos') }}
+    </p>
+  {% endif %}
+</div>
+
+{% endblock %}

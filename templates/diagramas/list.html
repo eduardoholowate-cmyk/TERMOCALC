@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.fluxogramas') }} — TermoCalc{% endblock %}
+{% block page_title %}{{ t('diagrama.titulo_pagina_lista') }}{% endblock %}
+{% block content %}
+
+<div class="panel-card p-3 mb-3">
+  <form method="POST" action="{{ url_for('diagramas.novo') }}" class="d-flex gap-2">
+    <input type="text" name="nome" class="form-control" placeholder="{{ t('diagrama.nome_placeholder') }}" required>
+    <select name="projeto_id" class="form-select" style="max-width:260px;" aria-label="{{ t('diagrama.projeto') }}">
+      <option value="">{{ t('diagrama.sem_projeto') }}</option>
+      {% for p in projetos %}<option value="{{ p.id }}" {{ 'selected' if projeto_filtro == p.id }}>{{ p.nome }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-thermal btn-sm text-nowrap"><i class="bi bi-plus-lg"></i> {{ t('diagrama.novo_diagrama') }}</button>
+  </form>
+</div>
+
+<div class="panel-card p-3 mb-3">
+  <h6 class="display-font mb-1" style="font-size:.9rem;">{{ t('diagrama.exemplos_titulo') }}</h6>
+  <p class="small text-muted mb-2">{{ t('diagrama.exemplos_dica') }}</p>
+  {% for grupo, chaves in exemplos_grupos %}
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <span class="small text-muted" style="min-width:150px;">{{ t('diagrama.exemplo_grupo.' ~ grupo) }}</span>
+    {% for chave in chaves %}
+    <form method="POST" action="{{ url_for('diagramas.novo_de_exemplo', chave=chave) }}">
+      <input type="hidden" name="projeto_id" value="{{ projeto_filtro or '' }}">
+      <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-diagram-3"></i> {{ t('diagrama.exemplo.' ~ chave) }}</button>
+    </form>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if projetos %}
+<form method="GET" class="d-flex align-items-center gap-2 mb-3">
+  <label class="small text-muted mb-0" for="filtro-projeto">{{ t('diagrama.filtrar_projeto') }}</label>
+  <select id="filtro-projeto" name="projeto_id" class="form-select form-select-sm" style="max-width:260px;" onchange="this.form.submit()">
+    <option value="">{{ t('diagrama.todos_projetos') }}</option>
+    {% for p in projetos %}<option value="{{ p.id }}" {{ 'selected' if projeto_filtro == p.id }}>{{ p.nome }}</option>{% endfor %}
+  </select>
+</form>
+{% endif %}
+
+<div class="row g-3">
+  {% for d in diagramas %}
+  <div class="col-md-6 col-xl-4">
+    <div class="panel-card p-3 h-100 d-flex flex-column">
+      <h6 class="display-font mb-1"><i class="bi bi-diagram-3 text-accent"></i> {{ d.nome }}</h6>
+      <div class="small text-muted mb-2">
+        {{ t('diagrama.atualizado_em') }} {{ d.atualizado_em.strftime('%d/%m/%Y %H:%M') }}
+      </div>
+      <form method="POST" action="{{ url_for('diagramas.vincular', diagrama_id=d.id) }}" class="flex-grow-1 mb-2">
+        <select name="projeto_id" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="{{ t('diagrama.projeto') }}">
+          <option value="">{{ t('diagrama.sem_projeto') }}</option>
+          {% for p in projetos %}<option value="{{ p.id }}" {{ 'selected' if d.projeto_id == p.id }}>{{ p.nome }}</option>{% endfor %}
+        </select>
+      </form>
+      <div class="d-flex justify-content-between align-items-center">
+        <a href="{{ url_for('diagramas.editor', diagrama_id=d.id) }}" class="small">{{ t('diagrama.abrir') }} <i class="bi bi-arrow-right"></i></a>
+        <div class="d-flex gap-1">
+          <a href="{{ url_for('diagramas.lista_elementos', diagrama_id=d.id) }}" class="btn btn-sm btn-outline-secondary" title="{{ t('diagrama.lista_de_elementos') }}"><i class="bi bi-list-columns"></i></a>
+          <form method="POST" action="{{ url_for('diagramas.duplicar', diagrama_id=d.id) }}">
+            <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ t('common.duplicar') }}"><i class="bi bi-copy"></i></button>
+          </form>
+          <form method="POST" action="{{ url_for('diagramas.excluir', diagrama_id=d.id) }}" data-confirm="{{ t('diagrama.confirmar_exclusao') }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="panel-card p-5 text-center text-muted">
+      <i class="bi bi-diagram-3" style="font-size:2.5rem; opacity:.3;"></i>
+      <p class="mt-3 mb-0">{{ t('diagrama.nenhum_ainda') }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

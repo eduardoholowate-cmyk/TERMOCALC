@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ t('verificacao.titulo') }} — {{ diagrama.nome }} — TermoCalc{% endblock %}
+{% block page_title %}{{ t('verificacao.titulo') }} — {{ diagrama.nome }}{% endblock %}
+{% block content %}
+
+<div class="d-flex gap-2 mb-3">
+  <a href="{{ url_for('diagramas.editor', diagrama_id=diagrama.id) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> {{ t('verificacao.voltar_editor') }}
+  </a>
+</div>
+
+{% set erros = achados | selectattr('severidade', 'equalto', 'erro') | list %}
+{% set avisos = achados | selectattr('severidade', 'equalto', 'aviso') | list %}
+
+{% if not achados %}
+<div class="panel-card p-5 text-center text-muted">
+  <i class="bi bi-shield-check" style="font-size:2.5rem; color:#2e7d32;"></i>
+  <p class="mt-3 mb-0">{{ t('verificacao.nenhum') }}</p>
+</div>
+{% else %}
+<p class="text-muted">{{ t('verificacao.resumo', erros=erros|length, avisos=avisos|length) }}</p>
+<div class="table-card-wrap">
+  <table class="table card-table align-middle">
+    <thead><tr><th>{{ t('verificacao.col_severidade') }}</th><th>{{ t('verificacao.col_pagina') }}</th><th>{{ t('verificacao.col_elemento') }}</th><th>{{ t('verificacao.col_mensagem') }}</th></tr></thead>
+    <tbody>
+      {% for a in achados %}
+      <tr>
+        <td><span class="type-chip {{ 'chip-outro' if a.severidade == 'erro' else 'chip-isolante' }}">{{ t('verificacao.sev_' ~ a.severidade) }}</span></td>
+        <td>{{ a.pagina }}</td>
+        <td class="cell-mono">{{ a.elemento }}</td>
+        <td>{{ a.mensagem }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% endblock %}

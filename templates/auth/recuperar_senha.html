@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ t('auth.recuperar_titulo') }} — TermoCalc{% endblock %}
+{% block content_public %}
+<div class="auth-wrapper">
+  <div class="auth-tagline">
+    {{ t('auth.tagline_l1') }}<br>{{ t('auth.tagline_l2') }}
+    <span class="auth-tagline-bar"></span>
+  </div>
+
+  <div class="auth-card-light text-center">
+    <div class="auth-brand">UTFPR <span>TermoCalc</span></div>
+    <i class="bi bi-key" style="font-size:2rem; color:#f8c400;"></i>
+    <h4 class="display-font mt-3">{{ t('auth.recuperar_titulo') }}</h4>
+    <p class="auth-subtitle">{{ t('auth.recuperar_em_breve') }}</p>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-utfpr">
+      <i class="bi bi-arrow-left"></i> {{ t('auth.voltar_ao_login') }}
+    </a>
+  </div>
+</div>
+{% endblock %}

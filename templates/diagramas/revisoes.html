@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ t('revisao.titulo') }} — {{ diagrama.nome }} — TermoCalc{% endblock %}
+{% block page_title %}{{ t('revisao.titulo') }} — {{ diagrama.nome }}{% endblock %}
+{% block content %}
+
+<div class="d-flex gap-2 mb-3">
+  <a href="{{ url_for('diagramas.editor', diagrama_id=diagrama.id) }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> {{ t('verificacao.voltar_editor') }}
+  </a>
+</div>
+
+<div class="panel-card p-3 mb-3">
+  <form method="POST" action="{{ url_for('diagramas.nova_revisao', diagrama_id=diagrama.id) }}" class="d-flex gap-2">
+    <input type="text" name="descricao" class="form-control" maxlength="300" placeholder="{{ t('revisao.descricao_placeholder') }}">
+    <button type="submit" class="btn btn-thermal btn-sm text-nowrap"><i class="bi bi-bookmark-plus"></i> {{ t('revisao.emitir') }}</button>
+  </form>
+  <div class="form-text-unit mt-2">{{ t('revisao.dica') }}</div>
+</div>
+
+<div class="table-card-wrap">
+  {% if revisoes %}
+  <table class="table card-table align-middle">
+    <thead><tr><th>{{ t('revisao.col_rev') }}</th><th>{{ t('common.data') }}</th><th>{{ t('revisao.col_descricao') }}</th><th class="text-end">{{ t('common.acoes') }}</th></tr></thead>
+    <tbody>
+      {% for r in revisoes %}
+      <tr>
+        <td class="cell-title">Rev. {{ r.rotulo }}</td>
+        <td class="cell-mono">{{ r.criado_em.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td>{{ r.descricao or '—' }}</td>
+        <td class="text-end">
+          <a href="{{ url_for('diagramas.comparar_revisao', diagrama_id=diagrama.id, rev_id=r.id) }}" class="btn btn-sm btn-outline-secondary" title="{{ t('revisao.comparar_atual') }}"><i class="bi bi-file-diff"></i></a>
+          <form method="POST" action="{{ url_for('diagramas.restaurar_revisao', diagrama_id=diagrama.id, rev_id=r.id) }}" class="d-inline" data-confirm="{{ t('revisao.confirmar_restaurar', rotulo=r.rotulo) }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('revisao.restaurar') }}"><i class="bi bi-arrow-counterclockwise"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="table-empty-state">
+    <i class="bi bi-clock-history"></i>
+    <p class="mb-0 mt-3">{{ t('revisao.nenhuma') }}</p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
